@@ -1,0 +1,106 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<style>
+*{box-sizing:border-box}body{margin:14px;font:12px Inter,Arial;color:#302b54}section{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+button,input,select{font:inherit;color:inherit;border:1px solid #dedde9;background:white;border-radius:8px;height:32px;min-width:0;padding:5px}
+button{cursor:pointer}button:hover,button:focus-visible{background:#eeebff;border-color:#9677ed}button:disabled{opacity:.5}
+#remove{color:#a12739;background:#fff2f3;border:1px solid #f7cbd0;margin-left:auto;padding:0 9px}
+#remove:hover{background:#ffdfe2}
+#shape{display:flex;gap:3px;flex:1;align-items:center}
+#shape button{width:32px;padding:3px;border-color:transparent;background:#f6f5fb}
+#shape button:hover{background:#eee9ff}
+#shape button[aria-pressed=true]{border-color:#6041ca;background:#e8e2ff;color:#6041ca}
+#shape svg{width:20px;height:20px}
+#palette{display:grid;grid-template-columns:repeat(9,24px);gap:5px 7px}#palette button{width:24px;height:24px;border-radius:50%;border:1px solid #0001}
+#palette button:hover{outline:2px solid #6257aa}input[type=color]{width:32px;padding:3px}input[type=number]{width:52px}
+#tools{justify-content:center;gap:9px;padding-top:9px;border-top:1px solid #ebeaf0}
+#tools button{width:45px;height:39px;border:0;background-color:#f6f5fb;font-size:19px}
+#tools button:hover{background:#e8e2ff}svg{width:24px;height:24px;vertical-align:middle}
+#status{height:20px;margin-bottom:5px;display:flex;align-items:center;justify-content:space-between}#cancel{height:23px;padding:2px 6px}
+#tools button[aria-pressed=true]{background:#e8e2ff;box-shadow:inset 0 0 0 2px #6041ca}
+#hint{line-height:14px}#status{height:28px}#cancel{color:#6041ca}
+#tools{margin-bottom:6px}
+#hide{flex:none;height:28px;padding:0 9px;background:#f3f0ff;color:#493094;border:0;display:flex;align-items:center;gap:6px}
+#hide[hidden]{display:none}#hide span{font-size:19px;line-height:1}
+#status{gap:10px;height:34px}
+footer{text-align:center;font-size:11px;color:#625f75}
+#hide:hover{background:#e8e2ff}
+#answers{height:74px;justify-content:center;gap:8px}
+#answers button{padding:0 16px;font-weight:600}
+#palette button.active{outline:2px solid #6041ca;outline-offset:1px}
+#yes{background:#dbf5e6;color:#146243}#no{background:#ffe5e4;color:#9e3736}
+[hidden]{display:none!important}
+</style>
+<div id="status"><span id="hint">Выберите фигуру внизу</span><button hidden id="cancel">Отмена</button><button id="hide" title="Скрыть панель и оставить стрелки активными"><span aria-hidden="true">×</span>Скрыть</button></div>
+<section id="answers" hidden><button id="yes">да</button><button id="no">нет</button></section>
+<div id="styles"><section><div id="shape" role="group" aria-label="Изменить форму">Форма</div>
+<input type="color" id="fill" value="#e2e5f7" title="Заливка"><input type="color" id="stroke" value="#777594" title="Обводка">
+<input type="color" id="ink" value="#161238" title="Цвет текста"><input type="number" id="size" min="8" max="96" value="16" title="Размер текста"></section>
+<section><div id="palette"></div></section></div><section id="tools"></section>
+<footer>«Скрыть» оставляет стрелки активными. Крестик Figma завершает работу плагина.</footer>
+<script>
+const $=id=>document.getElementById(id);
+let currentKind=0,activeId=null,canStyle=false;
+function applyStyle(){
+ if(canStyle)send('save');
+}
+for(const id of ['fill','stroke','ink','size'])$(id).onchange=applyStyle;
+function send(action,kind){
+ const style={kind:kind===undefined?currentKind:kind,size:Math.min(96,Math.max(8,+$('size').value||16))};
+ for(const k of ['fill','stroke','ink'])style[k]=$(k).value;
+ parent.postMessage({pluginMessage:{action,style,id:activeId}},'*')
+}
+function button(group,title,fn){
+ const b=document.createElement('button');b.title=title;b.setAttribute('aria-label',title);b.onclick=fn;$(group).append(b);return b
+}
+const original=['#e2e5f7','#fae6e5','#34305b','#699cf5','#ffdc28','#48ac66','#fa763b','#a55bef','#ffffff'];
+const muted=['#e7e8ef','#f3eaea','#66647c','#b2cae8','#efdf9d','#add6bc','#efb99e','#ceb9e5','#ededed'];
+for(const color of original.concat(muted)){
+ const b=button('palette','Заливка '+color,()=>{$('fill').value=color;$('ink').value=['#34305b','#66647c'].includes(color)?'#ffffff':'#161238';applyStyle()});b.style.background=color;b.dataset.color=color;
+}
+const icons=['<rect x="2" y="5" width="20" height="14"/>','<rect x="2" y="5" width="20" height="14" rx="5"/>','<path d="M12 1L23 12 12 23 1 12Z"/>','<circle cx="12" cy="12" r="10"/>','<path fill="none" d="M4 7V4H20V7M12 4V20M8 20H16"/>','<path fill="none" d="M2 19H8Q12 19 12 15V9Q12 5 16 5H22M18 1L22 5 18 9"/>'];
+$('tools').prepend('Добавить');
+['Прямоугольник','Скруглённый прямоугольник','Ромб','Круг'].forEach((name,i)=>{
+ const change=button('shape','Изменить форму · '+name,()=>{currentKind=i;applyStyle()});
+ change.disabled=true;
+ change.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">'+icons[i]+'</svg>';
+ const b=button('tools','Добавить · '+name,()=>send('new',i));
+ b.innerHTML='<svg viewBox="0 0 24 24" fill="'+['#e2e5f7','#699cf5','#ffdc28','#c194fb'][i%4]+'" stroke="#35305b" stroke-width="1.5">'+icons[i]+'</svg>';
+});
+const removeButton=document.createElement('button');
+removeButton.id='remove';removeButton.textContent='Удалить';removeButton.hidden=true;
+removeButton.onclick=()=>send('remove');
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Delete' || !activeId || e.repeat || e.altKey || e.ctrlKey || e.metaKey ||
+    e.target.closest('input,textarea,select,[contenteditable]'))return;
+ e.preventDefault();
+ send('remove');
+});
+$('cancel').onclick=()=>send('cancel');
+$('hide').onclick=()=>send('hide');
+$('yes').onclick=()=>send('yes');$('no').onclick=()=>send('no');
+onmessage=e=>{
+ const m=e.data.pluginMessage;if(!m)return;
+ $('answers').hidden=!m.arrow;$('styles').hidden=m.arrow;
+ $('hint').textContent=m.arrow?'Введите подпись и нажмите Enter или выберите «да» / «нет».':m.pending?'Соедините с блоком на холсте или добавьте фигуру внизу':m.count===1?'Enter завершает ввод. Нажмите точку для нового блока или тяните к другому.':'Нажмите на фигуру или стрелку и начните печатать.';
+ activeId=m.activeId;
+ canStyle=!!activeId && !m.arrow;
+ removeButton.hidden=!activeId;
+ removeButton.title=m.arrow?'Удалить стрелку и подпись':m.chain?'Удалить фигуру и соединить соседние блоки':'Удалить фигуру и её стрелки';
+ removeButton.setAttribute('aria-label',removeButton.title);
+ (m.arrow?$('answers'):$('palette').parentElement).append(removeButton);
+ if(m.destination)$('hint').textContent='Выбран блок на конце стрелки. Можно изменить форму и цвет.';
+ if(m.chain)$('hint').textContent='При удалении блока соседние фигуры соединятся стрелкой.';
+ if(activeId)$('hint').textContent=m.typing?'Enter завершает ввод. Delete правит текст.':
+   m.arrow?'Delete удаляет стрелку вместе с подписью.':m.chain?'Delete удаляет блок и соединяет соседние фигуры.':
+   m.destination?'Измените форму и цвет блока. Delete удаляет блок.':'Delete удаляет фигуру. Тяните точку для связи.';
+ $('cancel').hidden=!m.pending;
+ $('hide').hidden=m.pending;
+ if(m.info){currentKind=m.info.kind;for(const k of ['fill','stroke','ink','size'])$(k).value=m.info[k]}
+ Array.from($('shape').children).forEach((b,i)=>{
+   b.disabled=!canStyle;
+   b.setAttribute('aria-pressed',String(!b.disabled && i===currentKind));
+ });
+ for(const b of $('palette').children)b.classList.toggle('active',b.dataset.color===$('fill').value);
+};
+send('ready')
+</script></html>
