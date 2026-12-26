@@ -16,6 +16,7 @@ button{cursor:pointer}button:hover,button:focus-visible{background:#eeebff;borde
 #tools button{width:45px;height:39px;border:0;background-color:#f6f5fb;font-size:19px}
 #tools button:hover{background:#e8e2ff}svg{width:24px;height:24px;vertical-align:middle}
 #status{height:20px;margin-bottom:5px;display:flex;align-items:center;justify-content:space-between}#cancel{height:23px;padding:2px 6px}
+header{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}header b{font-size:15px;line-height:18px}header span{font-size:11px;line-height:14px;color:#625f75}
 #tools button[aria-pressed=true]{background:#e8e2ff;box-shadow:inset 0 0 0 2px #6041ca}
 #hint{line-height:14px}#status{height:28px}#cancel{color:#6041ca}
 #tools{margin-bottom:6px}
@@ -30,7 +31,8 @@ footer{text-align:center;font-size:11px;color:#625f75}
 #yes{background:#dbf5e6;color:#146243}#no{background:#ffe5e4;color:#9e3736}
 [hidden]{display:none!important}
 </style>
-<div id="status"><span id="hint">Выберите фигуру внизу</span><button hidden id="cancel">Отмена</button><button id="hide" title="Скрыть панель и оставить стрелки активными"><span aria-hidden="true">×</span>Скрыть</button></div>
+<header><b>Figvam</b><span>Блок-схема сценария прямо в Figma — без FigJam и ручного переноса</span></header>
+<div id="status"><span id="hint">Выбери фигуру внизу — блок появится на холсте</span><button hidden id="cancel">Отмена</button><button id="hide" title="Скрыть панель и оставить стрелки активными"><span aria-hidden="true">×</span>Скрыть</button></div>
 <section id="answers" hidden><button id="yes">да</button><button id="no">нет</button></section>
 <div id="styles"><section><div id="shape" role="group" aria-label="Изменить форму">Форма</div>
 <input type="color" id="fill" value="#e2e5f7" title="Заливка"><input type="color" id="stroke" value="#777594" title="Обводка">
@@ -58,7 +60,7 @@ for(const color of original.concat(muted)){
  const b=button('palette','Заливка '+color,()=>{$('fill').value=color;$('ink').value=['#34305b','#66647c'].includes(color)?'#ffffff':'#161238';applyStyle()});b.style.background=color;b.dataset.color=color;
 }
 const icons=['<rect x="2" y="5" width="20" height="14"/>','<rect x="2" y="5" width="20" height="14" rx="5"/>','<path d="M12 1L23 12 12 23 1 12Z"/>','<circle cx="12" cy="12" r="10"/>','<path fill="none" d="M4 7V4H20V7M12 4V20M8 20H16"/>','<path fill="none" d="M2 19H8Q12 19 12 15V9Q12 5 16 5H22M18 1L22 5 18 9"/>'];
-$('tools').prepend('Добавить');
+$('tools').prepend('Добавить блок');
 ['Прямоугольник','Скруглённый прямоугольник','Ромб','Круг'].forEach((name,i)=>{
  const change=button('shape','Изменить форму · '+name,()=>{currentKind=i;applyStyle()});
  change.disabled=true;
@@ -81,7 +83,7 @@ $('yes').onclick=()=>send('yes');$('no').onclick=()=>send('no');
 onmessage=e=>{
  const m=e.data.pluginMessage;if(!m)return;
  $('answers').hidden=!m.arrow;$('styles').hidden=m.arrow;
- $('hint').textContent=m.arrow?'Введите подпись и нажмите Enter или выберите «да» / «нет».':m.pending?'Соедините с блоком на холсте или добавьте фигуру внизу':m.count===1?'Enter завершает ввод. Нажмите точку для нового блока или тяните к другому.':'Нажмите на фигуру или стрелку и начните печатать.';
+ $('hint').textContent=m.arrow?'Введите подпись и нажмите Enter или выберите «да» / «нет».':m.pending?'Соедините с блоком на холсте или добавьте фигуру внизу':m.count===1?'Enter завершает ввод. Нажмите точку для нового блока или тяните к другому.':'Выбери фигуру внизу — блок появится на холсте';
  activeId=m.activeId;
  canStyle=!!activeId && !m.arrow;
  removeButton.hidden=!activeId;

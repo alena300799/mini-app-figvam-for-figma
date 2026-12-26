@@ -10,6 +10,7 @@ button{cursor:pointer}button:hover,button:focus-visible{background:#eeebff;borde
 #tools button{width:45px;height:39px;border:0;background-color:#f6f5fb;font-size:19px}
 #tools button:hover{background:#e8e2ff}svg{width:24px;height:24px;vertical-align:middle}
 #status{height:20px;margin-bottom:5px;display:flex;align-items:center;justify-content:space-between}#cancel{height:23px;padding:2px 6px}
+header{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}header b{font-size:15px;line-height:18px}header span{font-size:11px;line-height:14px;color:#625f75}
 #tools button[aria-pressed=true]{background:#e8e2ff;box-shadow:inset 0 0 0 2px #6041ca}
 #hint{line-height:14px}#status{height:28px}#cancel{color:#6041ca}
 #tools{margin-bottom:6px}
@@ -24,7 +25,8 @@ footer{text-align:center;font-size:11px;color:#625f75}
 #yes{background:#dbf5e6;color:#146243}#no{background:#ffe5e4;color:#9e3736}
 [hidden]{display:none!important}
 </style>
-<div id="status"><span id="hint">Выберите фигуру внизу</span><button hidden id="cancel">Отмена</button><button id="hide" title="Скрыть панель и оставить стрелки активными"><span aria-hidden="true">×</span>Скрыть</button></div>
+<header><b>Figvam</b><span>Блок-схема сценария прямо в Figma — без FigJam и ручного переноса</span></header>
+<div id="status"><span id="hint">Выбери фигуру внизу — блок появится на холсте</span><button hidden id="cancel">Отмена</button><button id="hide" title="Скрыть панель и оставить стрелки активными"><span aria-hidden="true">×</span>Скрыть</button></div>
 <section id="answers" hidden><button id="yes">да</button><button id="no">нет</button></section>
 <div id="styles"><section><select id="shape" title="Форма"><option>Прямоугольник</option><option>Скруглённый</option><option>Ромб</option><option>Круг</option></select>
 <input type="color" id="fill" value="#e2e5f7" title="Заливка"><input type="color" id="stroke" value="#777594" title="Обводка">
@@ -55,13 +57,14 @@ const icons=['<rect x="2" y="5" width="20" height="14"/>','<rect x="2" y="5" wid
  const b=button('tools','Добавить · '+name,()=>send('new',i));
  b.innerHTML='<svg viewBox="0 0 24 24" fill="'+['#e2e5f7','#699cf5','#ffdc28','#c194fb'][i%4]+'" stroke="#35305b" stroke-width="1.5">'+icons[i]+'</svg>';
 });
+$('tools').prepend('Добавить блок');
 $('save').onclick=()=>send('save');$('cancel').onclick=()=>send('cancel');
 $('hide').onclick=()=>send('hide');
 $('yes').onclick=()=>send('yes');$('no').onclick=()=>send('no');
 onmessage=e=>{
  const m=e.data.pluginMessage;if(!m)return;
  $('answers').hidden=!m.arrow;$('styles').hidden=m.arrow;
- $('hint').textContent=m.arrow?'Пишите на стрелке или выберите готовую подпись.':m.pending?'Соедините с блоком на холсте или добавьте фигуру внизу':m.count===1?'Пишите на фигуре. Форма и цвет меняются сразу. Точка добавляет блок.':'Нажмите на фигуру или стрелку и начните печатать.';
+ $('hint').textContent=m.arrow?'Пишите на стрелке или выберите готовую подпись.':m.pending?'Соедините с блоком на холсте или добавьте фигуру внизу':m.count===1?'Пишите на фигуре. Форма и цвет меняются сразу. Точка добавляет блок.':'Выбери фигуру внизу — блок появится на холсте';
  $('cancel').hidden=!m.pending;$('save').disabled=m.count!==1||m.pending;
  $('hide').hidden=m.pending;
  if(m.info){$('shape').selectedIndex=m.info.kind;for(const k of ['fill','stroke','ink','size'])$(k).value=m.info[k]}

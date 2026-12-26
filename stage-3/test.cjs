@@ -87,6 +87,7 @@ async function send(action,kind=0){
  }
  checkEnds();
  assert.notEqual(before,v.vectorPaths[0].data);
+ const beforePoll=v.vectorPaths[0].data;b.x+=12;tick(120);assert.notEqual(beforePoll,v.vectorPaths[0].data);b.x-=12;events.nodechange();
  const c=await send("new",3);
  drag(a,c.x+20,c.y+20);assert(!figma.ui.state.pending);
  assert.equal(page.selection[0],c);assert.equal(figma.ui.state.destination,true);

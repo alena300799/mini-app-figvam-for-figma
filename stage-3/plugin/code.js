@@ -11,7 +11,12 @@ function selection(){
   }
   return Array.from(blocks.values());
 }
-const box = n => n.absoluteBoundingBox;
+const box = n => {
+  if(!n || n.removed)return null;
+  const b=n.absoluteBoundingBox;
+  if(b)return b;
+  try{const t=n.absoluteTransform;return {x:t[0][2],y:t[1][2],width:n.width,height:n.height}}catch(e){return null}
+};
 let edges = [], pending = null, preview = null;
 let panelHidden=false;
 function hidePanel(){
@@ -584,7 +589,7 @@ function refresh(event){
   if(checkInlineDelete())return;
   positionPorts();
   const changes=new Map();
-  for(const c of (event && event.nodeChanges)||[]){
+  for(const c of (event && (event.nodeChanges || event.documentChanges))||[]){
     if(c.type==="CREATE" && c.node && !c.node.removed && data(c.node))blocks.set(c.node.id,c.node);
     if(c.type==="DELETE"){
       const deleted=blocks.get(c.id);
@@ -683,7 +688,7 @@ async function handle(m){
   }
   figma.commitUndo();sync();
 }
-figma.showUI(__html__,{width:384,height:264,title:"Figvam"});
+figma.showUI(__html__,{width:384,height:310,title:"Figvam"});
 const ready=figma.loadFontAsync(font);
 figma.ui.onmessage=async m=>{
   try{
@@ -693,8 +698,17 @@ figma.ui.onmessage=async m=>{
   }
   catch(e){console.error(e);figma.notify(errorText,{error:true})}
 };
+let edgeTimer=null;
+function watchEdges(){
+  if(typeof setTimeout!=="function")return;
+  edgeTimer=setTimeout(()=>{
+    edgeTimer=null;
+    for(const e of edges)try{draw(e)}catch(err){console.error(err)}
+    watchEdges();
+  },120);
+}
 figma.on("selectionchange",onSelection);
-figma.on("close",()=>{stopAutoEdit();discardEmptyLabel();clearPorts();cancelLink()});
+figma.on("close",()=>{stopAutoEdit();discardEmptyLabel();clearPorts();cancelLink();if(edgeTimer!==null)clearTimeout(edgeTimer);edgeTimer=null});
 let watchedPage;
 function watchPage(){
   if(watchedPage)watchedPage.off("nodechange",refresh);
@@ -704,3 +718,4 @@ function watchPage(){
 }
 figma.on("currentpagechange",watchPage);
 watchPage();
+watchEdges();

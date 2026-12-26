@@ -536,7 +536,7 @@ async function handle(m){
   }
   figma.commitUndo();sync();
 }
-figma.showUI(__html__,{width:384,height:264,title:"Figvam"});
+figma.showUI(__html__,{width:384,height:310,title:"Figvam"});
 const ready=figma.loadFontAsync(font);
 figma.ui.onmessage=async m=>{
   try{
